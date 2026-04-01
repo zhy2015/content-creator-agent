@@ -1,0 +1,4 @@
+name: "content_writer"
+description: "A skill for researching and writing social media scripts."
+version: "1.0.0"
+required_actions: ["file.read", "file.write", "bash.execute"]

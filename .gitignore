@@ -1,0 +1,25 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environments
+.env
+.venv
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Agent Workspace (Do not track generated artifacts)
+workspace/
+
+# IDEs and Tools
+.idea/
+.vscode/
+*.swp
+.DS_Store
+
+# Pytest
+.pytest_cache/

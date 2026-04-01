@@ -1,0 +1,94 @@
+# AgentOS 核心系统契约与配置
+# Status: Active
+# Description: 面向内容的 AI-native 操作系统统一门禁配置
+
+commands:
+  test: "pytest -q"
+  lint: "ruff check ."
+  typecheck: "mypy src"
+
+test_policy:
+  endpoint_requires: ["contract_test"]
+  service_requires: ["unit_test"]
+  coverage_target: 60
+
+security_boundaries:
+  # MUST-009 绝对红线，触发立即人工介入 (Human in loop)
+  stop_conditions:
+    - introduce_dependency
+    - ddl_change
+    - auth_logic_change
+    - public_api_breaking_change
+    - cross_service_dataflow_refactor
+  forbidden_paths:
+    - "generated/"
+    - ".git/"
+    - "secrets/"
+
+runtime:
+  mode: "local"
+  sandbox: "process"
+  gateway:
+    enabled: true
+    base: "AgentGateway://"
+    auth:
+      cli_token_env: "AGENT_TOKEN"
+
+# 统一 Action Schema 注册表
+# 无论是原子 Tool、组合 SOP 还是大模型 Subagent，全部作为平铺的 Action 暴露给核心调度
+actions:
+  # 本地文件读取能力 (纯原子 Tool)
+  - name: "file.read"
+    version: "1.0.0"
+    description: "Read content from local file system."
+    permissions: ["fs:read"]
+    inputs:
+      type: object
+      properties:
+        path:
+          type: string
+          description: "Absolute path to the file"
+      required: ["path"]
+    outputs:
+      type: object
+      properties:
+        content:
+          type: string
+    side_effects: false
+    runtime_type: "local"
+
+  # 视频生成能力 (调用大模型的远程生成服务)
+  - name: "video.generate"
+    version: "1.0.0"
+    description: "Generate video from text script and assets using AI."
+    permissions: ["gateway:video"]
+    inputs:
+      type: object
+      properties:
+        script:
+          type: string
+          description: "Text script for the video"
+        assets:
+          type: array
+          items:
+            type: string
+          description: "List of asset paths or URLs"
+      required: ["script"]
+    outputs:
+      type: object
+      properties:
+        job_id:
+          type: string
+    side_effects: true
+    runtime_type: "gateway"
+    endpoint: "/api/v1/video/generate"
+
+observability:
+  # MUST-012 核心生命周期事件必须有三元组
+  events:
+    - "action.start"
+    - "action.done"
+    - "action.fail"
+    - "plan.start"
+    - "plan.done"
+    - "plan.fail"
